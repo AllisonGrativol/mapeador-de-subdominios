@@ -4,57 +4,116 @@
 
 Mapeamento educacional de superfície de ataque e enumeração de subdomínios em alvos autorizados.
 
-> **Status:** estrutura inicial e desenho do projeto em desenvolvimento. Este repositório ainda não deve ser tratado como ferramenta pronta para produção.
+> **Status:** MVP funcional testado em 2026-12-17 — CLI em Python (só biblioteca padrão), 12 testes automatizados passando, modo de simulação offline e trava de autorização antes de qualquer consulta DNS real.
 
-## Objetivo
+## ⚠️ Uso ético e autorizado (leia antes)
 
-Construir uma solução pequena, testável e documentada, evoluindo por entregas verificáveis em vez de promessas genéricas.
+Esta é uma ferramenta **educacional e defensiva** de cibersegurança, feita para você conhecer a superfície de ataque dos **seus próprios** domínios. Use **somente** em domínios seus ou com **autorização expressa e documentada** do responsável. Enumerar subdomínios de terceiros sem permissão pode violar termos de uso e a legislação aplicável — e não é o objetivo deste projeto.
 
-## Escopo planejado
+A ferramenta reforça isso no código: consultas DNS reais só acontecem com a flag `--autorizado` (ou confirmação interativa digitando `AUTORIZADO`). Sem isso, ela recusa e explica o motivo. Para estudar e demonstrar sem tocar na rede, use `--simular`.
 
-- Inventário de ativos próprios, resolução dns, relatórios e escopo autorizado.
-- Interface simples, mensagens de erro claras e configuração por arquivo de exemplo.
-- Testes automatizados para o comportamento principal.
-- Documentação de instalação, uso, limites e decisões técnicas.
+## O que ela faz
 
-## Stack planejada
+- Testa prefixos de subdomínio (wordlist embutida com 46 prefixos comuns, ou a sua com `--wordlist`) contra um domínio.
+- Resolve cada candidato via DNS (`socket.gethostbyname`) e lista os que existem, com o IP.
+- Saída em **texto**, **JSON** ou **CSV** (`--formato`), com opção de salvar em arquivo (`--saida`).
+- Modo **`--simular` / `--offline`**: nenhuma consulta de rede; resolve a partir de um mapa fictício local (IPs de documentação 192.0.2.0/24), ideal para aprender e demonstrar.
+- Validação de domínio e de wordlist, mensagens de erro claras em português.
 
-- Python 3.11+
-- Git e GitHub para versionamento e revisão
+## Instalação
+
+Requer apenas **Python 3.10+** — nenhuma dependência externa, nada para instalar com pip.
+
+```bash
+git clone https://github.com/AllisonGrativol/mapeador-de-subdominios.git
+cd mapeador-de-subdominios
+python3 src/main.py --help
+```
+
+## Uso
+
+### 1. Simulação offline (sem rede, para estudar)
+
+```bash
+python3 src/main.py exemplo.com --simular
+```
+
+Saída real:
+
+```text
+[SIMULAÇÃO — dados fictícios, nenhuma consulta DNS foi feita]
+Domínio: exemplo.com
+Prefixos testados: 46
+Subdomínios encontrados: 5
+  www.exemplo.com -> 192.0.2.10
+  mail.exemplo.com -> 192.0.2.20
+  api.exemplo.com -> 192.0.2.30
+  app.exemplo.com -> 192.0.2.50
+  blog.exemplo.com -> 192.0.2.40
+```
+
+### 2. Mapear um domínio seu (DNS real, com autorização)
+
+```bash
+python3 src/main.py seudominio.com.br --autorizado
+```
+
+Sem `--autorizado` (e fora de um terminal interativo), a ferramenta recusa:
+
+```text
+Recusado: consultas DNS reais exigem a flag --autorizado.
+USO ÉTICO: esta ferramenta é educacional e defensiva. Use SOMENTE em domínios
+seus ou com autorização expressa e documentada do responsável. Não enumere
+subdomínios de terceiros sem permissão.
+```
+
+### 3. Wordlist própria e saída em JSON/CSV
+
+```bash
+# minha-wordlist.txt: um prefixo por linha, linhas com # são comentários
+python3 src/main.py seudominio.com.br --autorizado --wordlist minha-wordlist.txt --formato json --saida resultado.json
+python3 src/main.py seudominio.com.br --autorizado --formato csv
+```
+
+## Testes
+
+12 testes com `unittest` (biblioteca padrão), **sem rede** — DNS é mockado e o modo simulado é exercitado de ponta a ponta, incluindo a recusa sem autorização:
+
+```bash
+python3 -m unittest discover -s tests -v
+# Ran 12 tests ... OK
+```
+
+## Limites honestos
+
+- Só encontra subdomínios que estejam na wordlist e resolvam via DNS público — não é uma enumeração completa (sem fontes passivas, sem brute-force massivo, sem IPv6/AAAA, sem registros CNAME/MX/TXT).
+- Resolução sequencial, um nome por vez: wordlists enormes demoram.
+- Um nome que resolve não significa que há um serviço ativo nele; e wildcard DNS pode gerar falsos positivos.
+- O modo `--simular` usa dados fictícios fixos — serve para aprender o fluxo, não para mapear nada de verdade.
+- A trava `--autorizado` é uma confirmação de responsabilidade, não uma verificação legal: quem usa responde pelo uso.
 
 ## Estrutura
 
 ```text
 .
-├── docs/
-│   └── architecture.md
-├── src/
-├── tests/
+├── assets/banner.svg
+├── docs/architecture.md
+├── src/main.py          # CLI completa (biblioteca padrão)
+├── tests/test_main.py   # 12 testes, sem rede
+├── PROMPT-MUSE.md
 ├── .gitignore
 ├── LICENSE
 └── README.md
 ```
 
-## Instalação e uso
-
-A instalação executável será publicada junto do primeiro MVP. Até lá, use `docs/architecture.md` como referência do desenho e acompanhe o roadmap abaixo.
-
-```bash
-git clone https://github.com/AllisonGrativol/mapeador-de-subdominios.git
-cd mapeador-de-subdominios
-```
-
 ## Roadmap
 
-- [ ] Definir o menor caso de uso funcional
-- [ ] Implementar o núcleo com testes
-- [ ] Adicionar exemplo reproduzível de uso
-- [ ] Revisar segurança, privacidade e limites
-- [ ] Publicar a primeira versão utilizável
-
-## Uso ético e autorizado
-
-Este projeto é educacional e defensivo. Use somente em sistemas próprios, laboratórios ou alvos com autorização expressa e escopo documentado. Não use para acessar, alterar ou prejudicar sistemas de terceiros.
+- [x] Definir o menor caso de uso funcional
+- [x] Implementar o núcleo com testes
+- [x] Adicionar exemplo reproduzível de uso (modo `--simular`)
+- [x] Revisar segurança, privacidade e limites (trava de autorização)
+- [ ] Consultas em paralelo com limite de ritmo
+- [ ] Detecção de wildcard DNS
 
 ## PROMPT PARA COLOCAR NO MUSE
 
