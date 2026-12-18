@@ -2,6 +2,8 @@
 
 ![Mapeador de Subdomínios](assets/banner.svg)
 
+<p align="center"><img src="assets/logo.svg" alt="Logotipo Mapeador de Subdomínios" width="120"></p>
+
 Mapeamento educacional de superfície de ataque e enumeração de subdomínios em alvos autorizados.
 
 > **Status:** MVP funcional testado em 2026-12-17 — CLI em Python (só biblioteca padrão), 12 testes automatizados passando, modo de simulação offline e trava de autorização antes de qualquer consulta DNS real.
